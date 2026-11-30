@@ -12,15 +12,15 @@
     "test:bundle": "node scripts/bundle-smoke.mjs"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.8.5",
-    "@cloudflare/workers-types": "5.20261120.1",
+    "@cloudflare/vitest-plugin": "1.9.2",
+    "@cloudflare/workers-types": "5.20261127.1",
     "@typescript/native": "npm:typescript@7.0.2",
     "eslint": "10.15.0",
     "miniflare": "5.20261104.0-beta",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-eslint": "8.73.0",
-    "vitest": "5.1.1",
-    "wrangler": "4.165.0"
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.168.0"
   },
   "overrides": {
     "minimatch": "11.0.1"
