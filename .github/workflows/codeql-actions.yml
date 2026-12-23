@@ -19,7 +19,7 @@ permissions: {}
 jobs:
   actions:
     name: Actions
-    uses: vhco-pro/.github/.github/workflows/reusable-codeql-actions.yml@2a656bf728d45570e5fb75b91348918f8e3119d0 # v1.2.7
+    uses: vhco-pro/.github/.github/workflows/reusable-codeql-actions.yml@dd2276660b834941289142316a50f8ee8081682c # v1.2.8
     permissions:
       security-events: write
       contents: read
