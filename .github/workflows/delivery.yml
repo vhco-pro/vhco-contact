@@ -38,7 +38,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: vhco-pro/.github/.github/workflows/reusable-codeql-js.yml@dd2276660b834941289142316a50f8ee8081682c # v1.2.8
+    uses: vhco-pro/.github/.github/workflows/reusable-codeql-js.yml@a3141be83b91c5ccb01903c80aa9ef42714bf9e7 # v1.2.9
 
   version:
     needs: [verify, codeql]
@@ -48,7 +48,7 @@ jobs:
           && needs.verify.result == 'success' && (needs.codeql.result == 'success' || needs.codeql.result == 'skipped') }}
     permissions:
       contents: write
-    uses: vhco-pro/version-workflow/.github/workflows/version.yml@5b5d57eb73b7cf56a43f03d3f1a96209b16c8e0a # v0.1.7
+    uses: vhco-pro/version-workflow/.github/workflows/version.yml@e144c992f527227f2b966ddb8393bdfeb44d23ce # v0.1.8
     with:
       preview-label: ''
 
