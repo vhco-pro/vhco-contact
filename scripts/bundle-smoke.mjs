@@ -33,6 +33,9 @@ function fixture(target) {
         return Response.json({ success: true, hostname: host, action: 'contact' });
       }
       if (new URL(request.url).hostname !== host) throw new Error('Unexpected outbound host');
+      if (new URL(request.url).pathname === '/blog/feed.xml') {
+        return new Response(`<feed><entry><id>${target.vars.SITE_ORIGIN}/blog/synthetic</id></entry></feed>`);
+      }
       return new Response('synthetic origin');
     },
   };
@@ -108,6 +111,13 @@ try {
     const neighbour = await runtime.dispatchFetch(origin + '/api/contact-example');
     assert.equal(neighbour.status, stackweaver ? 200 : 404);
     if (stackweaver) assert.equal(await neighbour.text(), 'synthetic origin');
+    const cheers = await runtime.dispatchFetch(origin + '/api/cheers', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.10' },
+      body: JSON.stringify({ article: '/blog/synthetic', id: crypto.randomUUID(), cheer: true }),
+    });
+    assert.equal(cheers.status, stackweaver ? 200 : 404);
+    if (stackweaver) assert.deepEqual(await cheers.json(), { status: 'ok', count: 1 });
   }
   console.log('Verified bundle passes both isolated workerd target contracts');
 } finally {

@@ -19,7 +19,7 @@ export class RequestFailure extends Error {
 
 const FIELDS = new Set(['submissionId', 'name', 'email', 'topic', 'message', 'turnstileToken']);
 const TOPICS = new Set(['', 'Platform engineering', 'Software development', 'Something else']);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Match the browser's single-address email input syntax.
 const EMAIL = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 const MAX_BODY_BYTES = 32 * 1024;
@@ -35,7 +35,7 @@ function field(value: unknown, maxLength: number, required = true): string {
   return value.trim();
 }
 
-async function readBody(request: Request): Promise<unknown> {
+export async function readBody(request: Request): Promise<unknown> {
   const contentType = request.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase();
   if (contentType !== 'application/json') throw new RequestFailure(415, 'json_required');
   const length = request.headers.get('Content-Length');
@@ -92,8 +92,8 @@ export async function readEnquiry(request: Request): Promise<Enquiry> {
   return { submissionId: submissionId.toLowerCase(), name, email, topic, message, turnstileToken };
 }
 
-export function json(status: number, code: string, headers: Record<string, string> = {}): Response {
-  return Response.json({ status: code }, {
+export function json(status: number, code: string, headers: Record<string, string> = {}, body: Record<string, unknown> = {}): Response {
+  return Response.json({ status: code, ...body }, {
     status,
     headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...headers },
   });

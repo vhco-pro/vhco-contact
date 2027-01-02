@@ -2,12 +2,13 @@
 
 Cloudflare Worker for contact enquiries from `vhco.pro` and
 `stackweaver.sh`. Each site hosts its own form and posts JSON to the same
-origin at `/api/contact`.
+origin at `/api/contact`. The Stackweaver Worker also counts the cheers for
+its articles at `/api/cheers`.
 
 | Target | Worker | Edge route | Protected environment |
 | --- | --- | --- | --- |
 | `vitepress` | `vhco-contact` | `vhco.pro/api*` | `contact-vitepress` |
-| `stackweaver` | `vhco-contact-stackweaver` | `https://stackweaver.sh/api/contact*` | `contact-stackweaver` |
+| `stackweaver` | `vhco-contact-stackweaver` | `https://stackweaver.sh/api/contact*`, `https://stackweaver.sh/api/cheers*` | `contact-stackweaver` |
 
 Each Worker has its own Turnstile widget, secret bindings and SQLite Durable
 Object namespace. Both deliver to the configured VH & Co inbox. Stackweaver
