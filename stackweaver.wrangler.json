@@ -9,6 +9,10 @@
     {
       "pattern": "https://stackweaver.sh/api/contact*",
       "zone_name": "stackweaver.sh"
+    },
+    {
+      "pattern": "https://stackweaver.sh/api/cheers*",
+      "zone_name": "stackweaver.sh"
     }
   ],
   "observability": {

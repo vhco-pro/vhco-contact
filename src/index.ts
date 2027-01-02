@@ -3,6 +3,7 @@ import { verifyChallenge } from './challenge';
 import { SubmissionStore, type Reservation } from './submissions';
 import type { Enquiry } from './request';
 import { sendEnquiry } from './delivery';
+import { answerCheers, networkOf } from './cheers';
 
 export { SubmissionStore };
 
@@ -37,13 +38,17 @@ function normalizeAddress(value: string | null): string {
   }
 }
 
-async function submissionKeys(input: Enquiry, address: string, secret: string) {
+async function signer(secret: string): Promise<(value: string) => Promise<string>> {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  async function sign(value: string): Promise<string> {
+  return async value => {
     const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(value)));
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-  }
+  };
+}
+
+async function submissionKeys(input: Enquiry, address: string, secret: string) {
+  const sign = await signer(secret);
   const payload = JSON.stringify({ name: input.name, email: input.email, topic: input.topic, message: input.message });
   const [ipHash, payloadHash, challengeHash] = await Promise.all([
     sign(`ip\0${address}`),
@@ -71,6 +76,14 @@ export default {
       if (url.hostname !== site.hostname || url.port !== site.port) return json(403, 'origin_rejected');
       // Cloudflare wildcards can also match adjacent paths.
       if (env.SITE_PROFILE === 'stackweaver') {
+        if (url.pathname === '/api/cheers') {
+          if (url.origin !== site.origin) return json(403, 'origin_rejected');
+          if (!env.HMAC_SECRET || env.HMAC_SECRET.length < 32 || !env.SUBMISSIONS) return json(503, 'unavailable');
+          return await answerCheers(request, url, env, async () => {
+            const network = networkOf(normalizeAddress(request.headers.get('CF-Connecting-IP')));
+            return (await signer(env.HMAC_SECRET))(`cheers\0${network}`);
+          });
+        }
         if (url.pathname !== '/api/contact') return fetch(request);
         if (url.search) return json(404, 'not_found');
       } else if (env.SITE_PROFILE === 'vitepress') {

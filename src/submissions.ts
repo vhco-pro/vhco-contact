@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from './index';
 import type { DeliveryOutcome } from './delivery';
+import { ChangeLimit } from './cheers';
 
 export const RETENTION_MS = 24 * 60 * 60_000;
 const HOUR_MS = 60 * 60_000;
@@ -13,6 +14,8 @@ export type Reservation =
   | { state: 'limited'; retryAfter: number };
 
 export class SubmissionStore extends DurableObject<Env> {
+  readonly #cheerLimit = new ChangeLimit();
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS submissions (
@@ -31,6 +34,23 @@ export class SubmissionStore extends DurableObject<Env> {
       ctx.storage.sql.exec('ALTER TABLE submissions ADD COLUMN challenge_hash TEXT');
     }
     ctx.storage.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS submissions_challenge ON submissions(challenge_hash) WHERE challenge_hash IS NOT NULL');
+    // Article cheers share this class, in an object of their own, because a new class needs a storage migration.
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS cheers (article TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (article, id)) WITHOUT ROWID');
+  }
+
+  cheers(article: string): number {
+    return this.ctx.storage.sql.exec<{ total: number }>('SELECT COUNT(*) AS total FROM cheers WHERE article = ?', article).one().total;
+  }
+
+  /** Gives or takes back the cheer with this id. Repeating a change has no further effect. */
+  changeCheer(article: string, id: string, cheer: boolean, network: string): { count: number; retryAfter: number } {
+    const retryAfter = this.#cheerLimit.take(network);
+    if (!retryAfter) {
+      this.ctx.storage.sql.exec(cheer
+        ? 'INSERT OR IGNORE INTO cheers (article, id) VALUES (?, ?)'
+        : 'DELETE FROM cheers WHERE article = ? AND id = ?', article, id);
+    }
+    return { count: this.cheers(article), retryAfter };
   }
 
   lookup(id: string, payloadHash: string): Reservation {

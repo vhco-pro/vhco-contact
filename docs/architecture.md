@@ -36,6 +36,24 @@ bindings and the send payload. The bundle smoke test checks that they match.
 | `202 uncertain` | The Worker could not establish or persist the outcome. Preserve the same ID when checking again so the request cannot cause a second send during retention. |
 | `503 unavailable` | Delivery failed explicitly or the Worker could not serve the request. The caller should show the email fallback. |
 
+## Article cheers
+
+The Stackweaver site shows a button under each article. `GET /api/cheers?article=/blog/name`
+returns the count. `POST /api/cheers` with `article`, `id` and `cheer` gives a cheer
+or takes it back, and returns the new count.
+
+- **Storage.** The `cheers` object of the submission store holds one row per cheer: the
+  article and a random ID that the browser made. The count is the number of rows and has
+  no expiry. The table lives in the existing Durable Object class, so it needs no migration.
+- **Articles.** A cheer is accepted for an entry of the site's `/blog/feed.xml`, which the
+  Worker reads at most once a minute. While the feed cannot be read, the last list applies:
+  an article outside it is refused, and counts and taking a cheer back keep working.
+- **Visitors.** The address is never stored. A keyed hash of it, of the /64 network for IPv6,
+  stays in memory for the limit of 30 changes an hour and is forgotten when the object restarts.
+
+The Worker needs the `/api/cheers*` route on the zone. Without it the site's own server
+answers and the site shows no button.
+
 ## Code map
 
 | Concern | Source |
@@ -43,6 +61,7 @@ bindings and the send payload. The bundle smoke test checks that they match.
 | Routing and request limits | [Worker entry point](../src/index.ts), [request parser](../src/request.ts) |
 | Turnstile validation | [Challenge](../src/challenge.ts) |
 | Quota, deduplication and retention | [Submission store](../src/submissions.ts) |
+| Article cheers | [Cheers](../src/cheers.ts), [submission store](../src/submissions.ts) |
 | Provider send and outcome mapping | [Email delivery](../src/delivery.ts) |
 | Separate target bindings and routes | [VitePress](../vitepress.wrangler.json), [Stackweaver](../stackweaver.wrangler.json) |
 | Exact bundle verification | [Smoke test](../scripts/bundle-smoke.mjs), [delivery workflow](../.github/workflows/delivery.yml) |
